@@ -2,6 +2,8 @@
 
 A responsive loan EMI calculator frontend built for Credit Samadhaan. Enter a loan amount, annual interest rate, and tenure to see the estimated monthly EMI, total interest, and total repayment in Indian rupees.
 
+**Live app:** [samadhaanassignment.vercel.app](https://samadhaanassignment.vercel.app/)
+
 ## Features
 
 - Live EMI, total interest, and total payment estimates
@@ -97,4 +99,6 @@ npm run lint
 
 ## Screenshots
 
-No screenshots are included yet. Add desktop, tablet, and mobile captures here after reviewing the app in a browser at those viewport sizes.
+### Loan EMI Calculator
+
+![Credit Samadhaan Loan EMI Calculator interface](public/ui/ui.png)

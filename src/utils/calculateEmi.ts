@@ -31,12 +31,35 @@ export function calculateEmi(
     emi = principal / tenureMonths
   } else {
     const monthlyRate = annualRate / 1200
-    const growthFactor = (1 + monthlyRate) ** tenureMonths
-    emi = (principal * monthlyRate * growthFactor) / (growthFactor - 1)
+    const exponent = tenureMonths * Math.log1p(monthlyRate)
+    const denominator = -Math.expm1(-exponent)
+
+    if (
+      !Number.isFinite(monthlyRate) ||
+      monthlyRate <= 0 ||
+      !Number.isFinite(exponent) ||
+      !Number.isFinite(denominator) ||
+      denominator <= 0
+    ) {
+      throw new RangeError('The loan values cannot produce a finite EMI calculation.')
+    }
+
+    emi = (principal * monthlyRate) / denominator
   }
 
   const totalPayment = emi * tenureMonths
   const totalInterest = totalPayment - principal
+
+  if (
+    !Number.isFinite(emi) ||
+    !Number.isFinite(totalPayment) ||
+    !Number.isFinite(totalInterest) ||
+    emi < 0 ||
+    totalPayment < principal ||
+    totalInterest < 0
+  ) {
+    throw new RangeError('The loan values cannot produce finite, valid repayment totals.')
+  }
 
   return { emi, totalInterest, totalPayment }
 }

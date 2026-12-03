@@ -1,75 +1,100 @@
-# React + TypeScript + Vite
+# Credit Samadhaan Loan EMI Calculator
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A responsive loan EMI calculator frontend built for Credit Samadhaan. Enter a loan amount, annual interest rate, and tenure to see the estimated monthly EMI, total interest, and total repayment in Indian rupees.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Live EMI, total interest, and total payment estimates
+- Zero-interest calculation
+- Input validation with field-specific accessible messages
+- Results hidden while inputs are invalid or cannot be represented safely
+- Reset to the example loan values
+- Responsive layout for narrow and wide screens
+- INR formatting using the `en-IN` locale
 
-## React Compiler
+## Technologies
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React
+- TypeScript
+- Vite
+- Tailwind CSS 4
 
-## Expanding the ESLint configuration
+## EMI formula
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+For a positive annual interest rate:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```text
+monthly rate = annual rate / 1200
+EMI = P × R × (1 + R)^N / ((1 + R)^N - 1)
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+For zero interest:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```text
+EMI = P / N
 ```
+
+Where `P` is the principal, `R` is the monthly interest rate as a decimal, and `N` is the tenure in months. Total payment is `EMI × N`; total interest is `total payment - P`. Calculations keep full JavaScript number precision, and values are formatted for display only.
+
+## Validation rules
+
+- Loan amount is required, finite, and greater than zero.
+- Annual interest rate is required, finite, and zero or greater.
+- Tenure is required, finite, a positive whole number, and within JavaScript's safe integer range.
+- Whitespace-only values, negative values, decimal tenure, and non-finite numbers are rejected.
+- If valid input values still produce an unrepresentable or invalid result, the results are hidden and the user is asked to reduce the inputs.
+- Field errors appear after the corresponding input is blurred. Reset restores the example values and clears touched state.
+
+## Project structure
+
+```text
+src/
+  components/
+    EmiResults.tsx
+    LoanForm.tsx
+  utils/
+    calculateEmi.ts
+  App.tsx
+  index.css
+  main.tsx
+```
+
+## Installation
+
+Use Node.js and npm, then install the dependencies from the lockfile:
+
+```bash
+npm ci
+```
+
+## Run locally
+
+Start the Vite development server:
+
+```bash
+npm run dev
+```
+
+Create and type-check a production build:
+
+```bash
+npm run build
+```
+
+Run ESLint:
+
+```bash
+npm run lint
+```
+
+## Testing performed
+
+- Independently recalculated the two requested loan examples with Python's decimal arithmetic and compared them with the utility results.
+- Exercised validation cases for blank and whitespace-only values, negative amount and rate, zero and negative tenure, fractional tenure, non-numeric/non-finite values, and oversized values.
+- Confirmed that repeated value updates derive fresh results and that reset restores the initial values and clears touched state by reviewing the React state handlers. These interactions were not driven in a browser.
+- Ran `npm run build` and `npm run lint` successfully.
+- No automated browser, viewport, or accessibility audit was available in the project setup; responsive behavior and semantic/accessibility attributes were reviewed in the source.
+
+## Screenshots
+
+No screenshots are included yet. Add desktop, tablet, and mobile captures here after reviewing the app in a browser at those viewport sizes.

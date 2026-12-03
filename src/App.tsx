@@ -9,34 +9,105 @@ const initialValues: LoanValues = {
   tenureMonths: '60',
 }
 
+type LoanField = keyof LoanValues
+type LoanErrors = Partial<Record<LoanField, string>>
+type TouchedFields = Record<LoanField, boolean>
+
+const initialTouched: TouchedFields = {
+  amount: false,
+  annualRate: false,
+  tenureMonths: false,
+}
+
+function validateValues(values: LoanValues): LoanErrors {
+  const errors: LoanErrors = {}
+  const definitions: { field: LoanField; label: string; positive?: boolean; whole?: boolean }[] = [
+    { field: 'amount', label: 'Loan amount', positive: true },
+    { field: 'annualRate', label: 'Annual interest rate' },
+    { field: 'tenureMonths', label: 'Loan tenure', positive: true, whole: true },
+  ]
+
+  for (const { field, label, positive, whole } of definitions) {
+    const rawValue = values[field]
+    const trimmedValue = rawValue.trim()
+    if (!trimmedValue) {
+      errors[field] = `${label} is required.`
+      continue
+    }
+
+    const value = Number(trimmedValue)
+    if (!Number.isFinite(value)) {
+      errors[field] = `${label} must be a finite number.`
+      continue
+    }
+
+    if (positive && value <= 0) {
+      errors[field] = `${label} must be greater than zero.`
+      continue
+    }
+    if (!positive && value < 0) {
+      errors[field] = `${label} cannot be negative.`
+      continue
+    }
+    if (whole && !Number.isSafeInteger(value)) {
+      errors[field] = `${label} must be a positive whole number.`
+    }
+  }
+
+  return errors
+}
+
 function App() {
   const [values, setValues] = useState<LoanValues>(initialValues)
+  const [touched, setTouched] = useState<TouchedFields>(initialTouched)
 
-  const results = useMemo(() => {
+  const { results, validationErrors } = useMemo(() => {
+    const errors = validateValues(values)
+    if (Object.keys(errors).length > 0) return { results: null, validationErrors: errors }
+
     const amount = Number(values.amount)
     const annualRate = Number(values.annualRate)
     const tenureMonths = Number(values.tenureMonths)
 
-    if (
-      values.amount.trim() === '' ||
-      values.annualRate.trim() === '' ||
-      values.tenureMonths.trim() === '' ||
-      !Number.isFinite(amount) ||
-      !Number.isFinite(annualRate) ||
-      !Number.isFinite(tenureMonths) ||
-      amount < 0 ||
-      annualRate < 0 ||
-      tenureMonths <= 0 ||
-      !Number.isInteger(tenureMonths)
-    ) {
-      return null
+    try {
+      const calculation = calculateEmi(amount, annualRate, tenureMonths)
+      if (
+        Object.values(calculation).every(Number.isFinite) &&
+        calculation.emi > 0 &&
+        calculation.totalPayment >= amount &&
+        calculation.totalInterest >= 0
+      ) {
+        return { results: calculation, validationErrors: {} }
+      }
+    } catch {
+      // Report unrepresentable calculations against the inputs that drive them.
     }
 
-    return calculateEmi(amount, annualRate, tenureMonths)
+    return {
+      results: null,
+      validationErrors: {
+        amount: 'This loan amount is too large to calculate. Try a smaller amount.',
+        annualRate: 'This interest rate is too large to calculate. Try a smaller rate.',
+        tenureMonths: 'This tenure is too large to calculate. Try a shorter tenure.',
+      },
+    }
   }, [values])
 
-  const updateValue = (field: keyof LoanValues, value: string) => {
+  const visibleErrors = Object.fromEntries(
+    Object.entries(validationErrors).filter(([field]) => touched[field as LoanField]),
+  ) as LoanErrors
+
+  const updateValue = (field: LoanField, value: string) => {
     setValues((current) => ({ ...current, [field]: value }))
+  }
+
+  const markTouched = (field: LoanField) => {
+    setTouched((current) => ({ ...current, [field]: true }))
+  }
+
+  const reset = () => {
+    setValues(initialValues)
+    setTouched(initialTouched)
   }
 
   return (
@@ -59,7 +130,13 @@ function App() {
         </div>
 
         <div className="grid items-start gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8">
-          <LoanForm values={values} onChange={updateValue} onReset={() => setValues(initialValues)} />
+          <LoanForm
+            values={values}
+            errors={visibleErrors}
+            onChange={updateValue}
+            onBlur={markTouched}
+            onReset={reset}
+          />
           <EmiResults results={results} />
         </div>
 

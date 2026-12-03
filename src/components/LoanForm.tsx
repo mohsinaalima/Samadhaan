@@ -6,7 +6,9 @@ export interface LoanValues {
 
 interface LoanFormProps {
   values: LoanValues
+  errors: Partial<Record<keyof LoanValues, string>>
   onChange: (field: keyof LoanValues, value: string) => void
+  onBlur: (field: keyof LoanValues) => void
   onReset: () => void
 }
 
@@ -23,7 +25,7 @@ const fields: {
   { name: 'tenureMonths', label: 'Loan tenure', type: 'number', placeholder: 'e.g. 60', suffix: 'months', step: '1' },
 ]
 
-function LoanForm({ values, onChange, onReset }: LoanFormProps) {
+function LoanForm({ values, errors, onChange, onBlur, onReset }: LoanFormProps) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8" aria-labelledby="loan-details-heading">
       <div className="mb-7">
@@ -35,10 +37,12 @@ function LoanForm({ values, onChange, onReset }: LoanFormProps) {
       <div className="space-y-5">
         {fields.map((field) => {
           const inputId = `loan-${field.name}`
+          const errorId = `${inputId}-error`
+          const error = errors[field.name]
           return (
             <div key={field.name}>
               <label htmlFor={inputId} className="mb-2 block text-sm font-medium text-slate-700">{field.label}</label>
-              <div className="flex h-12 items-center overflow-hidden rounded-lg border border-slate-300 bg-white transition focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/15">
+              <div className={`flex h-12 items-center overflow-hidden rounded-lg border bg-white transition focus-within:ring-2 ${error ? 'border-red-500 focus-within:border-red-600 focus-within:ring-red-600/15' : 'border-slate-300 focus-within:border-emerald-600 focus-within:ring-emerald-600/15'}`}>
                 <input
                   id={inputId}
                   name={field.name}
@@ -48,11 +52,15 @@ function LoanForm({ values, onChange, onReset }: LoanFormProps) {
                   min="0"
                   value={values[field.name]}
                   onChange={(event) => onChange(field.name, event.target.value)}
+                  onBlur={() => onBlur(field.name)}
                   placeholder={field.placeholder}
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? errorId : undefined}
                   className="h-full min-w-0 flex-1 bg-transparent px-4 text-sm text-slate-900 outline-none placeholder:text-slate-400"
                 />
                 <span className="px-4 text-xs font-medium text-slate-500" aria-hidden="true">{field.suffix}</span>
               </div>
+              {error && <p id={errorId} className="mt-1.5 text-sm text-red-700" role="alert">{error}</p>}
             </div>
           )
         })}
